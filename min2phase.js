@@ -5,7 +5,7 @@ var min2phase = (function() {
 	var PARTIAL_INIT_LEVEL = 2;
 
 	var MAX_PRE_MOVES = 20;
-	var TRY_INVERSE = true;
+	var TRY_INVERSE = false;
 	var TRY_THREE_AXES = true;
 
 	var USE_CONJ_PRUN = USE_TWST_FLIP_PRUN;
