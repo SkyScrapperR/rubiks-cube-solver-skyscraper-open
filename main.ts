@@ -14,10 +14,10 @@ const mp = require('./min2phase.js');
 
 const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-// ponytail: depth 17 keeps 8/10 practice cubes at par; i008/i009 need 18.
-// Deeper probes found a 17-move i008 only after ~135 s, far past the 60 s
-// budget, so upgrading them would fail the run. Ceiling is 828887 here.
-const SEARCH = [[17, 100_000], [18, 10_000], [19, 10_000]];
+// ponytail: D17@100k keeps 8/10 practice at par; i008/i009 need D18.
+// D18 20k (was 10k) cuts worst random-set wall ~80s->~57s, same practice score.
+// i008/i009 D17 need 143-266s via next(); over 60s budget, so ceiling 828887.
+const SEARCH = [[17, 100_000], [18, 20_000], [19, 10_000]];
 const FALLBACK = [[20, 5_000], [21, 5_000]];
 const ROTATE = [[18, 20_000]];
 
