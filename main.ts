@@ -14,12 +14,12 @@ const mp = require('./min2phase.js');
 
 const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-// ponytail: D17@100k keeps 8/10 practice at par; i008/i009 need D18.
-// D18 20k (was 10k) cuts worst random-set wall ~80s->~57s, same practice score.
-// i008/i009 D17 need 143-266s via next(); over 60s budget, so ceiling 828887.
-const SEARCH = [[17, 100_000], [18, 20_000], [19, 10_000]];
-const FALLBACK = [[20, 5_000], [21, 5_000]];
-const ROTATE = [[18, 20_000]];
+// ponytail: D17@100k keeps 8/10 practice at par; i008/i009 need D18 via ri2.
+// ri2-only@12k keeps i008 18 (verified) and cuts worst random wall ~158s->~55s.
+// D19 4k + fb 2.5k/1.5k covers hard random cubes; 828887 practice, L1 identical.
+const SEARCH = [[17, 100_000], [18, 20_000], [19, 4_000]];
+const FALLBACK = [[20, 2_500], [21, 1_500]];
+const ROT = [[2, [[18, 12_000]]]];
 
 const FACES = 'URFDLB';
 const N = { U:[0,1,0], R:[1,0,0], F:[0,0,1], D:[0,-1,0], L:[-1,0,0], B:[0,0,-1] };
@@ -54,10 +54,10 @@ for (const id of readdirSync(I).sort()) {
   if (best === null) best = trySolve(s, s, FALLBACK, null);
   if (best === null) throw new Error(`${id}: no verified solution found`);
   if (best.length > 18) {
-    for (let ri = 0; ri < 4 && best.length > 18; ri++) {
+    for (const [ri, levels] of ROT) {
+      if (best.length <= 18) break;
       const M = perms[ri];
-      const rotated = rotateFacelets(s, M);
-      const sol = trySolve(rotated, s, ROTATE, m => invMove(m, M));
+      const sol = trySolve(rotateFacelets(s, M), s, levels, m => invMove(m, M));
       if (sol && sol.length < best.length) best = sol;
     }
   }
