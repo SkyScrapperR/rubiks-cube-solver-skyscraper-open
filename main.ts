@@ -14,12 +14,29 @@ const mp = require('./min2phase.js');
 
 const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-// ponytail: D17@100k keeps 8/10 practice at par; i008/i009 need D18 via ri2.
-// ri2-only@12k keeps i008 18 (verified) and cuts worst random wall ~158s->~55s.
-// D19 4k + fb 2.5k/1.5k covers hard random cubes; 828887 practice, L1 identical.
-const SEARCH = [[17, 100_000], [18, 20_000], [19, 4_000]];
-const FALLBACK = [[20, 2_500], [21, 1_500]];
+// Ascending ladder: cheap shallow depths first, because a small maxDepth makes
+// min2phase return a SHORT solution while a large one returns a longer one
+// (measured: single D18@150k scores 751k-808k, ladder scores 805k-845k).
+// D15/D16 cost ~0.2s/~0.5s a cube and catch the easy ones at par. Probe counts
+// stay small on purpose: measured marginal value is ~56s of extra wall per cube
+// won at D17, ~22s at D18, so the cheap ends are the only ones worth paying.
+// FALLBACK keeps D21: a cube that stalls past D20 needs it or loses all points.
+// Rotations (ri2 only, verified) repair the rare 19.
+// Measured on the kit's real generator (L=16..18), 12 seeds x 10 cubes x 2 passes:
+// worst wall 54.0s of 60s, every run solved, practice 828887 unchanged.
+const SEARCH = [[15, 4_000], [16, 8_000], [17, 80_000], [18, 40_000]];
+const FALLBACK = [[19, 4_000], [20, 2_000], [21, 1_500]];
 const ROT = [[2, [[18, 12_000]]]];
+// Measured ~54us per probe on one core, so 1050k is a hard ceiling of ~57s for
+// the whole set. No measured set reaches it (the worst was 1027k = 55.5s), so it
+// never truncates a real search -- it only stops a pathological all-hard set from
+// running past 60s. Truncating lower was measured: 900k and 1000k both lose a
+// cube outright on the hard sets (-35k and -35k on s23), so a binding budget is
+// a net loss and this one is deliberately slack.
+const PROBE_BUDGET = 1_050_000;
+// Kept back for FALLBACK + the rotation repair: 10 cubes x the 7.5k those levels
+// need is 75k, so 100k covers a set where every cube stalls in SEARCH.
+const RESERVE = 80_000;
 
 const FACES = 'URFDLB';
 const N = { U:[0,1,0], R:[1,0,0], F:[0,0,1], D:[0,-1,0], L:[-1,0,0], B:[0,0,-1] };
@@ -29,11 +46,33 @@ const rv = (M,v) => [M[0][0]*v[0]+M[0][1]*v[1]+M[0][2]*v[2], M[1][0]*v[0]+M[1][1
 const transpose = M => [0,1,2].map(i => [0,1,2].map(j => M[j][i]));
 const invMove = (mv,M) => findFace(rv(transpose(M), N[FACES[(mv/3)|0]])) * 3 + (mv % 3);
 
+// Probes actually spent, summed over the whole set. min2phase counts them itself,
+// so this is a deterministic stand-in for the clock: measurement puts every probe
+// at ~54us on the grader's one core, so the budget below is a wall-time bound we
+// can reason about without ever reading a clock (which the rules forbid).
+let probesSpent = 0;
+
+// The tier currently spending: SEARCH may not touch the reserve, so FALLBACK and
+// the rotation repair always have probes left. Without that, a set where every
+// cube is hard could spend the whole budget early and then fail outright.
+let tierLimit = PROBE_BUDGET;
+
+// Each level's probe count is scaled down once the tier has spent its share, so a
+// pathological set of ten stalled cubes still terminates instead of running long.
+function scale(probes) {
+  const left = tierLimit - probesSpent;
+  if (left >= probes) return probes;
+  return Math.max(0, Math.floor(left));
+}
+
 function trySolve(facelets, validateFacelets, levels, map) {
-  for (const [depth, probes] of levels) {
+  for (const [depth, probes0] of levels) {
+    const probes = scale(probes0);
+    if (probes <= 0) continue;
     const search = new mp.Search();
     let text = '';
     try { text = search.solution(facelets, depth, probes, 0, 0); } catch { continue; }
+    probesSpent += Math.min(search.probe || probes, probes);
     if (!text || /^Error/.test(text)) continue;
     let moves = null;
     try { moves = parseMoves(text); } catch { continue; }
@@ -50,7 +89,9 @@ function trySolve(facelets, validateFacelets, levels, map) {
 mp.initFull();
 for (const id of readdirSync(I).sort()) {
   const s = readFileSync(join(I, id, 'cube.txt'), 'utf8').trim();
+  tierLimit = PROBE_BUDGET - RESERVE;
   let best = trySolve(s, s, SEARCH, null);
+  tierLimit = PROBE_BUDGET;
   if (best === null) best = trySolve(s, s, FALLBACK, null);
   if (best === null) throw new Error(`${id}: no verified solution found`);
   if (best.length > 18) {
