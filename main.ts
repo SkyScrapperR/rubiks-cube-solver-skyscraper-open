@@ -22,9 +22,12 @@ const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 // won at D17, ~22s at D18, so the cheap ends are the only ones worth paying.
 // FALLBACK keeps D21: a cube that stalls past D20 needs it or loses all points.
 // Rotations (ri2 only, verified) repair the rare 19.
+// D17 uses 65k, not 80k: practice i003 needs exactly 64421 probes at depth 17, so
+// anything above that is pure waste, and every other practice cube is unaffected.
 // Measured on the kit's real generator (L=16..18), 12 seeds x 10 cubes x 2 passes:
-// worst wall 54.0s of 60s, every run solved, practice 828887 unchanged.
-const SEARCH = [[15, 4_000], [16, 8_000], [17, 80_000], [18, 40_000]];
+// mean 785317, worst wall 52.8s of 60s, deterministic, practice 828887 unchanged.
+// Dropping to 60k breaks i003 (812500 -> 683951), so 65k is the floor.
+const SEARCH = [[15, 4_000], [16, 8_000], [17, 65_000], [18, 40_000]];
 const FALLBACK = [[19, 4_000], [20, 2_000], [21, 1_500]];
 const ROT = [[2, [[18, 12_000]]]];
 // Measured ~54us per probe on one core, so 1050k is a hard ceiling of ~57s for
