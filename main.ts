@@ -17,6 +17,11 @@ const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 // Ascending ladder: cheap shallow depths first, because a small maxDepth makes
 // min2phase return a SHORT solution while a large one returns a longer one
 // (measured: single D18@150k scores 751k-808k, ladder scores 805k-845k).
+// D14@3k is the cheapest score on the board: a cube whose optimal distance is
+// below par solves here and scores the full 1000. Six of seven L=16 cubes that
+// were exhausted at par=14 proved no 14-move solution exists at all (Error 7,
+// 9.7M-45.6M probes, 497-768s each), but one solved in 13 moves on 34 probes, so
+// the lucky low-distance cubes are real and D14 catches them for 0.2-3.4ms.
 // D15/D16 cost ~0.2s/~0.5s a cube and catch the easy ones at par. Probe counts
 // stay small on purpose: measured marginal value is ~56s of extra wall per cube
 // won at D17, ~22s at D18, so the cheap ends are the only ones worth paying.
@@ -31,8 +36,8 @@ const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 // only 12ms, so this is the cheapest score on the board. D20 above 2k and D21
 // above 1.5k change nothing at all (identical hits and lengths), so they stay.
 // Measured on the kit's real generator (L=16..18), 12 seeds x 10 cubes:
-// mean 789091, worst wall 52.1s of 60s (3x median), deterministic, practice 828887.
-const SEARCH = [[15, 4_000], [16, 8_000], [17, 65_000], [18, 52_000]];
+// mean 801243, worst wall 54.6s of 60s, deterministic, practice 828887.
+const SEARCH = [[14, 3_000], [15, 4_000], [16, 8_000], [17, 65_000], [18, 52_000]];
 const FALLBACK = [[19, 12_000], [20, 2_000], [21, 1_500]];
 const ROT = [[2, [[18, 12_000]]]];
 // Measured ~54us per probe on one core, so 1050k is a hard ceiling of ~57s for
