@@ -32,7 +32,7 @@ const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 // above 1.5k change nothing at all (identical hits and lengths), so they stay.
 // Measured on the kit's real generator (L=16..18), 12 seeds x 10 cubes:
 // mean 789091, worst wall 52.1s of 60s (3x median), deterministic, practice 828887.
-const SEARCH = [[14, 500], [15, 4_000], [16, 8_000], [17, 65_000], [18, 52_000]];
+const SEARCH = [[15, 4_000], [16, 8_000], [17, 65_000], [18, 52_000]];
 const FALLBACK = [[19, 12_000], [20, 2_000], [21, 1_500]];
 const ROT = [[2, [[18, 12_000]]]];
 // Measured ~54us per probe on one core, so 1050k is a hard ceiling of ~57s for
