@@ -26,13 +26,14 @@ const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 // practice i003 needs exactly 64421 (60k breaks it: 812500 -> 683951). D18 uses
 // 52k because the deepest a succeeding cube was ever seen to go is 52340; cubes
 // that fail D18 spend the whole cap anyway, so a larger cap only lengthens them.
-// FALLBACK D19 uses 8k: on cubes that miss both D17 and D18 it converts 5 of them
-// from a 20-move answer to 19 (4k: 28/44 hit, 8k: 33/44) for +0.07s each, and D20
-// above 2k changes nothing at all (43/44 either way, same lengths).
+// FALLBACK D19 uses 12k: on the 44 generator cubes that miss both D17 and D18, 4k
+// hits 28, 8k hits 33, and 12k hits all 44 with len 19 every time. Each miss costs
+// only 12ms, so this is the cheapest score on the board. D20 above 2k and D21
+// above 1.5k change nothing at all (identical hits and lengths), so they stay.
 // Measured on the kit's real generator (L=16..18), 12 seeds x 10 cubes:
-// mean 788738, worst wall 52.6s of 60s (3x median), deterministic, practice 828887.
+// mean 789091, worst wall 52.1s of 60s (3x median), deterministic, practice 828887.
 const SEARCH = [[15, 4_000], [16, 8_000], [17, 65_000], [18, 52_000]];
-const FALLBACK = [[19, 8_000], [20, 2_000], [21, 1_500]];
+const FALLBACK = [[19, 12_000], [20, 2_000], [21, 1_500]];
 const ROT = [[2, [[18, 12_000]]]];
 // Measured ~54us per probe on one core, so 1050k is a hard ceiling of ~57s for
 // the whole set. No measured set reaches it (the worst was 1027k = 55.5s), so it
